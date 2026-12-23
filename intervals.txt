@@ -1,0 +1,9 @@
+# interval probability   (table from section 4.3 of the paper)
+1 0.05
+2 0.30
+3 0.20
+4 0.10
+5 0.20
+6 0.05
+7 0.05
+8 0.05
