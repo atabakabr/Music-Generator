@@ -2,8 +2,6 @@
 
 A rule-based and probabilistic music composition system that creates short musical pieces by combining harmonic progression generation, rhythmic variation, melody construction, and bass accompaniment. The generated arrangement is exported as a MIDI file.
 
-> **Project status:** MIDI generation is implemented. A rendered audio preview (WAV/MP3) will be added in a future update.
-
 ## Piano Roll Preview
 
 The following image shows a piano-roll view of the musical arrangement in FL Studio.
