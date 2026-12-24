@@ -1,79 +1,196 @@
 import random
+import math
+from numbers import Real
+
+
+ALLOWED_TIME_LAPS = [0.5, 1.0, 1.5, 2.0, 4.0]
+
+ALLOWED_UNITS = [1, 2, 3, 4, 8]
+
+
+def _time_to_units(Time):
+    if isinstance(Time, bool) or not isinstance(Time, Real):
+        raise TypeError("Time must be a number.")
+
+    Time = float(Time)
+
+    if not math.isfinite(Time) or Time <= 0:
+        raise ValueError("Time must be a positive finite number.")
+
+    units = round(Time * 2)
+
+    if not math.isclose(Time * 2, units, rel_tol=0.0, abs_tol=1e-9):
+        raise ValueError("Time must be a multiple of 0.5.")
+
+    return int(units)
+
+
+def _normalize_rhythm(rhythm):
+    if isinstance(rhythm, (str, bytes)):
+        raise TypeError("Rhythm must be a sequence of durations.")
+
+    try:
+        rhythm = list(rhythm)
+    except TypeError:
+        raise TypeError("Rhythm must be a sequence of durations.")
+
+    normalized = []
+
+    for duration in rhythm:
+        if isinstance(duration, bool) or not isinstance(duration, Real):
+            raise TypeError("Every rhythm duration must be a number.")
+
+        duration = float(duration)
+
+        if not math.isfinite(duration):
+            raise ValueError("Rhythm durations must be finite.")
+
+        units = round(duration * 2)
+
+        if not math.isclose(duration * 2, units, rel_tol=0.0, abs_tol=1e-9):
+            raise ValueError("Rhythm durations must be multiples of 0.5.")
+
+        if units not in ALLOWED_UNITS:
+            raise ValueError(f"Invalid rhythm duration: {duration}")
+
+        normalized.append(units / 2)
+
+    return normalized
+
 
 def rhythm_generator(Time):
-    AllowedTimeLaps = [0.5,1.0,1.5,2.0,4.0]
+    remaining = _time_to_units(Time)
+
     GeneratedPattern = []
-    total = 0.0
-    counter = 0
 
-    while(total < Time and counter < 1000):
-        randomTime = random.choice(AllowedTimeLaps)
-        if(randomTime + total < Time):
-            GeneratedPattern.append(randomTime)
-            total += randomTime
+    while remaining > 0:
+        candidates = [
+            duration for duration in ALLOWED_UNITS
+            if duration <= remaining
+        ]
 
-        elif(randomTime + total == Time):
-            GeneratedPattern.append(randomTime)
-            total += randomTime
-            return GeneratedPattern
-        else:
-            continue
-        counter += 1
+        randomTime = random.choice(candidates)
 
-    if total < Time:
-        GeneratedPattern.append(Time - total)
+        GeneratedPattern.append(randomTime / 2)
+        remaining -= randomTime
+
     return GeneratedPattern
 
+
 def next_rhythm(PreviousRhythm, rhythmsHistory, Time):
-    NextRhythm = []
-    if random.random() < 0.3: return PreviousRhythm
+    target_units = _time_to_units(Time)
+
+    try:
+        PreviousRhythm = _normalize_rhythm(PreviousRhythm)
+
+        previous_units = sum(
+            round(duration * 2) for duration in PreviousRhythm
+        )
+
+        if previous_units != target_units:
+            PreviousRhythm = rhythm_generator(Time)
+
+    except (TypeError, ValueError):
+        PreviousRhythm = rhythm_generator(Time)
+
+    if random.random() < 0.3:
+        return PreviousRhythm.copy()
+
+    action = random.choice([
+        "simplify",
+        "complicate",
+        "randomize",
+        "reuse"
+    ])
+
+    if action == "simplify":
+        NextRhythm = rhythm_simplification(PreviousRhythm)
+
+    elif action == "complicate":
+        NextRhythm = rhythm_complication(PreviousRhythm)
+
+    elif action == "randomize":
+        NextRhythm = rhythm_generator(Time)
+
     else:
-        action = random.choice(["simplify", "complicate", "randomize", "reuse"])
-        if action == "simplify":
-            NextRhythm = rhythm_simplification(PreviousRhythm)
+        valid_history = []
 
-        elif( action == "reuse" and len(rhythmsHistory) > 0):
-            NextRhythm = random.choice(rhythmsHistory)
+        if rhythmsHistory is not None:
+            for rhythm in rhythmsHistory:
+                try:
+                    rhythm = _normalize_rhythm(rhythm)
 
-        elif action == "randomize":
+                    rhythm_units = sum(
+                        round(duration * 2) for duration in rhythm
+                    )
+
+                    if rhythm_units == target_units:
+                        valid_history.append(rhythm)
+
+                except (TypeError, ValueError):
+                    continue
+
+        if len(valid_history) > 0:
+            NextRhythm = random.choice(valid_history).copy()
+        else:
             NextRhythm = rhythm_generator(Time)
 
-        else :
-            NextRhythm = rhythm_complication(PreviousRhythm)
     return NextRhythm
 
+
 def rhythm_simplification(PreviousRhythm):
-    Simplification_Rules = {(2.0, 2.0): [4.0],
-        (1.0, 1.0): [2.0],
-        (1.0, 0.5): [1.5],
-        (0.5, 1.0): [2.0],
-        (0.5, 0.5): [1.5],
-        (1.5, 0.5): [2.0],
-        (0.5, 1.5): [2.0],
-    }
-    for i in range(len(PreviousRhythm) - 1):
-        if (PreviousRhythm[i] , PreviousRhythm[i+1]) in Simplification_Rules:
-            split_notes = Simplification_Rules[PreviousRhythm[i], PreviousRhythm[i+1]]
-            new_rhythm = PreviousRhythm[:i] + split_notes + PreviousRhythm[i + 2:]
-            return new_rhythm
+    PreviousRhythm = _normalize_rhythm(PreviousRhythm)
+
+    rhythm_units = [
+        round(duration * 2) for duration in PreviousRhythm
+    ]
+
+    for i in range(len(rhythm_units) - 1):
+        combined_units = rhythm_units[i] + rhythm_units[i + 1]
+
+        if combined_units in ALLOWED_UNITS:
+            new_rhythm = (
+                rhythm_units[:i]
+                + [combined_units]
+                + rhythm_units[i + 2:]
+            )
+
+            return [duration / 2 for duration in new_rhythm]
+
     return PreviousRhythm.copy()
 
 
 def rhythm_complication(PreviousRhythm):
-    Complication_Rules = {4.0 : [2.0, 2.0], 2.0 : [1.0, 1.0], 1.5 : [1.0, 0.5], 1.0 : [0.5, 0.5]}
+    PreviousRhythm = _normalize_rhythm(PreviousRhythm)
 
-    allowed_indices = [i for i, x in enumerate(PreviousRhythm) if x in Complication_Rules]
-    if len(allowed_indices) == 0 : return PreviousRhythm
+    # Duration in half-beat units -> replacement durations.
+    Complication_Rules = {
+        8: [4, 4],  # 4.0 -> 2.0 + 2.0
+        4: [2, 2],  # 2.0 -> 1.0 + 1.0
+        3: [2, 1],  # 1.5 -> 1.0 + 0.5
+        2: [1, 1]   # 1.0 -> 0.5 + 0.5
+    }
+
+    rhythm_units = [
+        round(duration * 2) for duration in PreviousRhythm
+    ]
+
+    allowed_indices = [
+        i for i, duration in enumerate(rhythm_units)
+        if duration in Complication_Rules
+    ]
+
+    if len(allowed_indices) == 0:
+        return PreviousRhythm.copy()
+
     target_index = random.choice(allowed_indices)
-    split_notes = Complication_Rules[PreviousRhythm[target_index]]
-    new_rhythm = PreviousRhythm[:target_index] + split_notes + PreviousRhythm[target_index + 1:]
-    return new_rhythm
 
+    split_notes = Complication_Rules[rhythm_units[target_index]]
 
-# ========== testcase ==========
-print(rhythm_generator(4))  
-print(rhythm_generator(3))  
-print(rhythm_generator(6))  
-print(rhythm_generator(12))
-print(rhythm_generator(2))
+    new_rhythm = (
+        rhythm_units[:target_index]
+        + split_notes
+        + rhythm_units[target_index + 1:]
+    )
 
+    return [duration / 2 for duration in new_rhythm]
