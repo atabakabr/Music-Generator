@@ -1,0 +1,28 @@
+S -> A S F | 0.3
+S -> S F | 0.7
+A -> ana v | 0.7
+A -> ana i | 0.3
+S -> T S1 D T S | 0.35
+S -> T D T S | 0.25
+S -> T M D T S | 0.07
+S -> T S1 S2 T S | 0.07
+S -> S1 T D T S | 0.07
+S -> D T S1 T S | 0.07
+S -> T S1 T S | 0.02
+S -> T S1 D S2 T S | 0.02
+S -> T M S1 D T S | 0.02
+S -> MOD | 0.06
+T -> i | 0.8
+T -> iii | 0.1
+T -> vi | 0.1
+S1 -> iv | 0.7
+S1 -> ii | 0.2
+S1 -> vi | 0.1
+D -> v | 0.4
+D -> v7 | 0.3
+D -> viidis | 0.2
+D -> iii | 0.1
+M -> iii | 1.0
+S2 -> vi | 1.0
+F -> T D T | 0.7
+F -> T S1 T | 0.3
