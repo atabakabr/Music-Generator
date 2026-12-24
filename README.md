@@ -188,23 +188,13 @@ The current rhythm generator uses duration values in half-beat increments. Keep 
 
 ## Audio Preview
 
-**Coming soon.**
+You can listen to the output : assets/untitled.wav
 
-The current project exports MIDI rather than directly rendering WAV or MP3 audio. A rendered audio file will be added here when the audio-export step is ready.
-
-Planned location for the future audio file:
-
-```text
-assets/generated-track.mp3
-```
-
-After adding the file to the repository, this section can be updated with a direct link:
-
-`[Listen to the generated composition](assets/generated-track.mp3)`
+The current project exports MIDI rather than directly rendering WAV or MP3 audio.
 
 ## Notes
 
-- This is a rule-based and probabilistic composition project, not a trained neural-network music-generation model.
+- This is a rule-based and probabilistic composition project.
 - The output is stochastic: repeated runs can produce different progressions and rhythmic patterns.
 - The committed `suggestion.mid` is a MIDI artifact; actual playback sound depends on the instrument or sound library used by the DAW.
 
